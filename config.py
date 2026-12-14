@@ -23,6 +23,9 @@ SFACE_MODEL_PATH = MODELS_DIR / "face_recognition_sface_2021dec.onnx"
 FRAME_WIDTH = 640
 FRAME_HEIGHT = 480
 TARGET_FPS = 30
+CAMERA_START_TIMEOUT_SEC = 10.0   # 首帧超时，包含进程启动和硬件预热
+CAMERA_TIMEOUT_SEC = 3.0          # 在线后连续无新帧的最大时长
+CAMERA_RETRY_INTERVAL_SEC = 2.0   # 重试间隔，直到恢复或主动停止
 
 # 算法识别阈值
 LBPH_CONFIDENCE_THRESHOLD = 75.0    # LBPH 距离越小越相似，低于此值判为已注册用户

@@ -1537,8 +1537,10 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         const s = await res.json();
 
-        dot.className = s.training ? "live-dot warn" : "live-dot";
-        connText.textContent = s.training ? "后台模型训练中" : "实时视觉管道运行中";
+        dot.className = !s.camera_online || s.training ? "live-dot warn" : "live-dot";
+        connText.textContent = !s.camera_online ? s.camera_backend :
+          (s.training ? "后台模型训练中" : "实时视觉管道运行中");
+        document.getElementById("video-img").style.visibility = s.camera_online ? "visible" : "hidden";
         document.getElementById("m-backend").textContent = s.camera_backend || "未知后端";
         document.getElementById("m-fps").textContent =
           s.capture_fps ? `${s.fps} / ${s.capture_fps}` : `${s.fps}`;

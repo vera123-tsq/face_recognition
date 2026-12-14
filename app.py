@@ -193,6 +193,8 @@ class AttendanceSystemController:
         return {"ok": True}
 
     def take_report_snapshot(self) -> str:
+        if not self.camera.online:
+            return ""
         with self._frame_cond:
             img = None if self._latest_annotated is None else self._latest_annotated.copy()
         if img is None:
@@ -210,9 +212,19 @@ class AttendanceSystemController:
         while self._running:
             try:
                 fid, frame = self.camera.read()
+                if frame is None and last_fid != 0:
+                    # 断流期间禁止重发旧图，恢复时重新统计处理帧率。
+                    last_fid = 0
+                    with self._frame_cond:
+                        self._latest_jpeg = self._latest_annotated = None
+                    with self._state_lock:
+                        self.proc_fps = self.infer_ms = 0.0
                 if frame is None or fid == last_fid:
                     time.sleep(0.005)
                     continue
+                if last_fid == 0:
+                    fps_cnt = 0
+                    fps_t0 = time.perf_counter()
                 last_fid = fid
 
                 t_start = time.perf_counter()
@@ -366,15 +378,17 @@ class AttendanceSystemController:
             return self._jpeg_seq, self._latest_jpeg
 
     def get_status(self) -> dict:
+        camera_online = self.camera.online
         with self._state_lock:
             state = {
                 "algo": self.algo,
                 "use_clahe": self.use_clahe,
                 "use_liveness": self.use_liveness,
                 "training": self._training,
-                "fps": self.proc_fps,
+                "camera_online": camera_online,
+                "fps": self.proc_fps if camera_online else 0.0,
                 "capture_fps": self.camera.capture_fps,
-                "infer_ms": self.infer_ms,
+                "infer_ms": self.infer_ms if camera_online else 0.0,
                 "cpu_temp": self.cpu_temp,
                 "camera_backend": self.camera.backend,
                 "toast": self.toast_msg,
