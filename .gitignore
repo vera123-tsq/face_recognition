@@ -15,6 +15,7 @@ models/*.npz
 data/faces/
 data/strangers/
 data/attendance.csv
+data/liveness_*.csv
 data/users.json
 data/report_shot_*.jpg
 
