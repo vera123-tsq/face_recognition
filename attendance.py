@@ -75,10 +75,45 @@ class AttendanceManager:
                     rows.append(r)
             return list(reversed(rows[-limit:]))
 
-    def list_strangers(self, limit: int = 8) -> List[str]:
-        STRANGERS_DIR.mkdir(parents=True, exist_ok=True)
-        files = sorted(STRANGERS_DIR.glob("*.jpg"), reverse=True)
-        return [p.name for p in files[:limit]]
+    def list_strangers(self, limit: int = 12) -> List[str]:
+        with self._lock:
+            STRANGERS_DIR.mkdir(parents=True, exist_ok=True)
+            files = sorted(STRANGERS_DIR.glob("*.jpg"), reverse=True)
+            return [p.name for p in files[:limit]]
+
+    def count_strangers(self) -> int:
+        with self._lock:
+            if not STRANGERS_DIR.exists():
+                return 0
+            return sum(1 for _ in STRANGERS_DIR.glob("*.jpg"))
+
+    def delete_stranger(self, filename: str) -> bool:
+        """安全删除单张陌生人抓拍图（严格防路径穿越）。"""
+        if not filename or Path(filename).name != filename:
+            return False
+        base_dir = STRANGERS_DIR.resolve()
+        target = (base_dir / filename).resolve()
+        if target.parent != base_dir or target.suffix.lower() != ".jpg":
+            return False
+        with self._lock:
+            if not target.exists() or not target.is_file():
+                return False
+            target.unlink(missing_ok=True)
+            return True
+
+    def clear_strangers(self) -> int:
+        """清空全部陌生人抓拍图，返回删除张数。"""
+        with self._lock:
+            if not STRANGERS_DIR.exists():
+                return 0
+            removed = 0
+            for p in STRANGERS_DIR.glob("*.jpg"):
+                try:
+                    p.unlink(missing_ok=True)
+                    removed += 1
+                except OSError:
+                    pass
+            return removed
 
     def clear_records(self):
         with self._lock:

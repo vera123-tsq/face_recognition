@@ -46,6 +46,7 @@ class AttendanceSystemController:
         self.camera = AsyncCameraStream().start()
 
         self._state_lock = threading.Lock()
+        self._registry_lock = threading.Lock()
         self._engine_lock = threading.RLock()
         self._frame_cond = threading.Condition()
         self._running = True
@@ -89,17 +90,24 @@ class AttendanceSystemController:
                 return {"ok": False, "msg": "模型正在训练中，请稍候再录入。"}
             if self.enroll_active:
                 return {"ok": False, "msg": f"正在采集【{self.enroll_name}】，请先完成或取消当前采集。"}
+            # 原子占位，防止并发重复点击导致竞态
+            self.enroll_active = True
+            self.enroll_name = clean
+            self.enroll_count = 0
+            self.enroll_last_ts = 0.0
 
-        with self._engine_lock:
-            uid, is_new = self.registry.get_or_create_id(clean)
+        try:
+            with self._registry_lock:
+                uid, is_new = self.registry.get_or_create_id(clean)
+        except Exception as exc:
+            with self._state_lock:
+                self.enroll_active = False
+                self.enroll_name = ""
+            return {"ok": False, "msg": f"创建用户失败: {exc}"}
 
         with self._state_lock:
             self.enroll_uid = uid
             self.enroll_is_new = is_new
-            self.enroll_name = clean
-            self.enroll_count = 0
-            self.enroll_last_ts = 0.0
-            self.enroll_active = True
             self.toast_msg = f"[{datetime.now().strftime('%H:%M:%S')}] 开始为【{clean}】自动采集 {ENROLL_TARGET_SAMPLES} 张样本，请正对镜头微微转动头部..."
         return {"ok": True, "user_id": uid, "name": clean}
 
@@ -113,13 +121,15 @@ class AttendanceSystemController:
             self.enroll_is_new = False
             self.toast_msg = f"[{datetime.now().strftime('%H:%M:%S')}] 已取消当前人脸采集。"
         if cleanup_uid is not None:
-            with self._engine_lock:
+            with self._registry_lock:
                 self.registry.delete_user(cleanup_uid)
 
     def _run_retrain(self, prefix_msg: str = ""):
         try:
+            with self._registry_lock:
+                user_ids = sorted(self.registry.id_to_name.keys())
             with self._engine_lock:
-                summary = self.engine.train_all()
+                summary = self.engine.train_all(user_ids=user_ids)
             self.liveness.reset()
             self.set_toast(
                 f"{prefix_msg}模型同步更新完成！LBPH样本: {summary['lbph_samples']} 张 | "
@@ -149,7 +159,7 @@ class AttendanceSystemController:
                 return {"ok": False, "msg": "模型正在训练中，请稍候再删除用户。"}
             if self.enroll_active and self.enroll_uid == uid:
                 return {"ok": False, "msg": "该用户正在采集中，请先取消采集。"}
-        with self._engine_lock:
+        with self._registry_lock:
             self.registry.delete_user(uid)
         res = self.trigger_retrain(prefix_msg=f"已删除用户 ID={uid}，")
         if not res.get("ok"):
@@ -229,7 +239,11 @@ class AttendanceSystemController:
                         finished = False
                         save_args = None
                         with self._state_lock:
-                            if self.enroll_active and now - self.enroll_last_ts >= ENROLL_INTERVAL_SEC:
+                            if (
+                                self.enroll_active
+                                and self.enroll_uid is not None
+                                and now - self.enroll_last_ts >= ENROLL_INTERVAL_SEC
+                            ):
                                 self.enroll_count += 1
                                 self.enroll_last_ts = now
                                 save_args = (self.enroll_uid, self.enroll_count)
@@ -252,8 +266,10 @@ class AttendanceSystemController:
                     else:
                         text_items.append(("未检测到清晰人脸，请正对摄像头", (20, 60), (0, 165, 255), 20, (20, 20, 20)))
                 else:
+                    with self._registry_lock:
+                        name_map = dict(self.registry.id_to_name)
                     with self._engine_lock:
-                        faces = self.engine.recognize(raw_frame, algo=algo, use_clahe=use_clahe)
+                        faces = self.engine.recognize(raw_frame, algo=algo, use_clahe=use_clahe, id_to_name=name_map)
                         dnn_ok = self.engine.dnn_available
                     algo_name = "YuNet+SFace" if (algo == "yunet_sface" and dnn_ok) else "Haar+LBPH"
                     seen_uid_counts = {}
@@ -369,13 +385,15 @@ class AttendanceSystemController:
                     "target": ENROLL_TARGET_SAMPLES,
                 },
             }
-        with self._engine_lock:
-            state["dnn_available"] = self.engine.dnn_available
-            state["lbph_ready"] = self.engine.lbph_ready
-            state["sface_ready"] = self.engine.sface_ready
+        with self._registry_lock:
             state["users"] = self.registry.list_users()
+        # 布尔标志直接读取，避免后台训练持有 _engine_lock 时阻塞 /api/status
+        state["dnn_available"] = self.engine.dnn_available
+        state["lbph_ready"] = self.engine.lbph_ready
+        state["sface_ready"] = self.engine.sface_ready
         state["records"] = self.attendance.get_recent_records(25)
-        state["strangers"] = self.attendance.list_strangers(6)
+        state["strangers"] = self.attendance.list_strangers(9)
+        state["stranger_total"] = self.attendance.count_strangers()
         return state
 
     def stop(self):
@@ -417,12 +435,16 @@ def index():
 
 @app.route("/video_feed")
 def video_feed():
-    return Response(mjpeg_generator(), mimetype="multipart/x-mixed-replace; boundary=frame")
+    resp = Response(mjpeg_generator(), mimetype="multipart/x-mixed-replace; boundary=frame")
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp
 
 
 @app.route("/api/status")
 def api_status():
-    return jsonify(get_controller().get_status())
+    resp = jsonify(get_controller().get_status())
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.route("/api/settings", methods=["POST"])
@@ -476,6 +498,24 @@ def api_download_records():
 def api_snapshot():
     fname = get_controller().take_report_snapshot()
     return jsonify({"ok": bool(fname), "filename": fname})
+
+
+@app.route("/api/strangers/<filename>", methods=["DELETE"])
+def api_delete_stranger(filename: str):
+    ctrl = get_controller()
+    ok = ctrl.attendance.delete_stranger(filename)
+    if ok:
+        ctrl.set_toast(f"已删除陌生人抓拍: {filename}")
+        return jsonify({"ok": True})
+    return jsonify({"ok": False, "msg": "文件不存在或文件名不合法"}), 404
+
+
+@app.route("/api/strangers/clear", methods=["POST"])
+def api_clear_strangers():
+    ctrl = get_controller()
+    removed = ctrl.attendance.clear_strangers()
+    ctrl.set_toast(f"已清空陌生人抓拍记录（共 {removed} 张）。")
+    return jsonify({"ok": True, "removed": removed})
 
 
 @app.route("/strangers/<path:filename>")

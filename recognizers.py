@@ -136,9 +136,10 @@ class DualFaceEngine:
             "sface_ready": self.yunet_engine.ready,
         }
 
-    def train_all(self) -> dict:
+    def train_all(self, user_ids: Optional[List[int]] = None) -> dict:
         samples: List[Tuple[int, np.ndarray]] = []
-        for uid in sorted(self.registry.id_to_name.keys()):
+        ids = user_ids if user_ids is not None else sorted(self.registry.id_to_name.keys())
+        for uid in ids:
             user_dir = FACES_DIR / f"u{uid:03d}"
             if not user_dir.exists():
                 continue
@@ -148,7 +149,14 @@ class DualFaceEngine:
                     samples.append((uid, img_bgr))
         return self.train_from_samples(samples, persist=True)
 
-    def recognize(self, frame_bgr: np.ndarray, algo: str = "yunet_sface", use_clahe: bool = True) -> List[FaceResult]:
+    def recognize(
+        self,
+        frame_bgr: np.ndarray,
+        algo: str = "yunet_sface",
+        use_clahe: bool = True,
+        id_to_name: Optional[Dict[int, str]] = None,
+    ) -> List[FaceResult]:
+        name_map = id_to_name if id_to_name is not None else dict(self.registry.id_to_name)
         if algo == "yunet_sface" and self.yunet_engine.available:
-            return self.yunet_engine.recognize(frame_bgr, self.registry.id_to_name, use_clahe, FaceResult)
-        return self.haar_engine.recognize(frame_bgr, self.registry.id_to_name, use_clahe, FaceResult)
+            return self.yunet_engine.recognize(frame_bgr, name_map, use_clahe, FaceResult)
+        return self.haar_engine.recognize(frame_bgr, name_map, use_clahe, FaceResult)
