@@ -1,0 +1,1205 @@
+/* ==========================================================================
+   GUARD! TV Pi5 — Pop-Comic Neo-Brutalist Dashboard Theme
+   Conflict-free external stylesheet compatible with BOTH main & PR #2 DOM
+   ========================================================================== */
+
+html:root {
+  --gtv-yellow: #ffe033;
+  --gtv-yellow-btn: #ffd93d;
+  --gtv-yellow-soft: #fff6bf;
+  --gtv-white: #ffffff;
+  --gtv-cream: #fffdf5;
+  --gtv-tv-bezel: #f5edd9;
+  --gtv-tv-inner: #262626;
+  --gtv-stone: #eeede7;
+  --gtv-ink: #111111;
+  --gtv-muted: #52524c;
+  --gtv-green: #45db7d;
+  --gtv-green-pill: #4ce08a;
+  --gtv-coral: #ff6b6b;
+  --gtv-pink: #ff85b3;
+  --gtv-blue: #2962ff;
+  --gtv-blue-hover: #1d4ed8;
+  --gtv-sky: #7ca4ff;
+
+  --gtv-b-lg: 3px solid var(--gtv-ink);
+  --gtv-b-md: 2.5px solid var(--gtv-ink);
+  --gtv-b-sm: 2px solid var(--gtv-ink);
+  --gtv-sh-lg: 6px 6px 0 var(--gtv-ink);
+  --gtv-sh-md: 4px 4px 0 var(--gtv-ink);
+  --gtv-sh-sm: 3px 3px 0 var(--gtv-ink);
+  --gtv-sh-xs: 2px 2px 0 var(--gtv-ink);
+}
+
+html {
+  font-size: clamp(14px, 0.96vw, 20px);
+}
+
+html,
+html body {
+  min-height: 100%;
+  background-color: var(--gtv-yellow) !important;
+  background-image: none !important;
+  color: var(--gtv-ink) !important;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  line-height: 1.45;
+}
+
+html body .app-shell {
+  max-width: none !important;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: clamp(14px, 1.4vh, 24px) clamp(18px, 3vw, 52px) clamp(18px, 2vh, 30px) !important;
+  display: flex;
+  flex-direction: column;
+}
+
+/* CRITICAL: neutralize inline 2-column .layout-grid so .gtv-grid spans 100% width & height! */
+html body.guard-tv main.layout-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: none !important;
+  width: 100% !important;
+  flex: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Top Header Bar (Yellow Canvas + Crisp Black Bottom Rule)
+   -------------------------------------------------------------------------- */
+html body .topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 4px 4px 16px;
+  margin-bottom: 22px;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  border-bottom: 3px solid var(--gtv-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html body .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Hide legacy square icon & verbose subtitle in favor of GUARD! TV Pi5 lockup */
+html body.guard-tv .brand-icon,
+html body.guard-tv .brand-title,
+html body.guard-tv .brand-sub {
+  display: none;
+}
+
+.gtv-logo-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+}
+
+.gtv-wordmark-svg {
+  height: clamp(44px, 3.2vw, 64px);
+  width: auto;
+  display: block;
+  overflow: visible;
+}
+
+.gtv-pi5-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 1.05rem;
+  border-radius: 999px;
+  background: var(--gtv-blue);
+  color: #ffffff;
+  border: 3px solid var(--gtv-ink);
+  box-shadow: 3px 4px 0 var(--gtv-ink);
+  font-family: "Arial Black", "Impact", "Segoe UI", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  transform: rotate(-7deg);
+  line-height: 1.1;
+}
+
+.gtv-backend-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 2px solid var(--gtv-ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--gtv-ink);
+  margin-left: 2px;
+}
+
+/* Top-Right 4 Colorful Status / Telemetry Pills */
+html body .telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+html body .metric-pill,
+.gtv-pill {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 16px !important;
+  border-radius: 999px !important;
+  border: var(--gtv-b-md) !important;
+  box-shadow: var(--gtv-sh-sm) !important;
+  font-size: 0.86rem !important;
+  font-weight: 900 !important;
+  color: var(--gtv-ink) !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+html body .metric-pill svg {
+  display: none !important;
+}
+
+html body .metric-pill strong {
+  color: var(--gtv-ink) !important;
+  font-weight: 900 !important;
+}
+
+.gtv-pill-online {
+  background: var(--gtv-green-pill) !important;
+}
+
+.gtv-pill-online.is-warn {
+  background: var(--gtv-yellow-btn) !important;
+}
+
+.gtv-pill-online.is-err {
+  background: var(--gtv-coral) !important;
+  color: #ffffff !important;
+}
+
+html body .live-dot {
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 50%;
+  background: var(--gtv-ink) !important;
+  box-shadow: none !important;
+}
+
+html body .live-dot.err {
+  background: #ffffff !important;
+}
+
+html body .telemetry .gtv-pill-fps {
+  background: var(--gtv-coral) !important;
+}
+
+html body .telemetry .gtv-pill-ms {
+  background: var(--gtv-yellow-btn) !important;
+}
+
+html body #pill-temp {
+  background: var(--gtv-pink) !important;
+}
+
+html body #pill-temp.temp-warn {
+  background: var(--gtv-yellow-btn) !important;
+}
+
+html body #pill-temp.temp-hot {
+  background: #ff4757 !important;
+  color: #ffffff !important;
+}
+
+html body #pill-temp.temp-hot strong {
+  color: #ffffff !important;
+}
+
+/* --------------------------------------------------------------------------
+   3-Column GUARD! TV Studio Grid
+   -------------------------------------------------------------------------- */
+.gtv-grid {
+  display: grid;
+  width: 100%;
+  flex: 1;
+  grid-template-columns: minmax(290px, 0.86fr) minmax(480px, 1.54fr) minmax(340px, 1.02fr);
+  gap: clamp(18px, 2vw, 34px);
+  align-items: stretch;
+}
+
+@media (max-width: 1200px) {
+  .gtv-grid {
+    grid-template-columns: minmax(290px, 1fr) minmax(0, 1.5fr);
+    gap: 20px;
+  }
+  .gtv-col-right {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 820px) {
+  html body .app-shell {
+    padding: 12px 14px 24px !important;
+  }
+  .gtv-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gtv-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.gtv-col-left > .gtv-panel,
+.gtv-col-right > .gtv-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.gtv-col-center {
+  justify-content: space-between;
+}
+
+/* Neo-Brutalist Panel Cards */
+html body .card,
+.gtv-panel {
+  background: var(--gtv-white) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: var(--gtv-b-lg) !important;
+  border-radius: 20px !important;
+  padding: 20px 22px !important;
+  box-shadow: 7px 7px 0 var(--gtv-ink) !important;
+}
+
+.gtv-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.gtv-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.18rem;
+  font-weight: 900;
+  color: var(--gtv-ink);
+  letter-spacing: -0.01em;
+}
+
+.gtv-panel-title svg {
+  width: 24px;
+  height: 24px;
+  color: var(--gtv-ink);
+  stroke-width: 2.3;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   LEFT COLUMN: Algorithm Segmented Pill + Green Toggle Bars + Gauges + Chart
+   -------------------------------------------------------------------------- */
+html body.guard-tv .algo-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 4px !important;
+  padding: 4px;
+  border-radius: 999px;
+  border: var(--gtv-b-md);
+  background: var(--gtv-white);
+  margin-bottom: 12px;
+}
+
+html body.guard-tv #btn-yunet {
+  order: -1;
+}
+
+html body.guard-tv .algo-card {
+  padding: 7px 10px !important;
+  border-radius: 999px !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--gtv-ink) !important;
+  box-shadow: none !important;
+  text-align: center !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+
+html body.guard-tv .algo-card:hover {
+  background: var(--gtv-stone) !important;
+}
+
+html body.guard-tv .algo-card.active {
+  background: var(--gtv-ink) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html body.guard-tv .algo-card .algo-card-top {
+  justify-content: center;
+  margin-bottom: 0;
+}
+
+html body.guard-tv .algo-card .algo-name {
+  font-size: 0.84rem !important;
+  font-weight: 900 !important;
+  color: inherit !important;
+  white-space: nowrap;
+}
+
+html body.guard-tv .algo-card .tag,
+html body.guard-tv .algo-card .algo-desc {
+  display: none !important;
+}
+
+/* Full-width Green Toggle Bars */
+html body.guard-tv .switch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px !important;
+  margin-top: 0 !important;
+}
+
+html body.guard-tv .switch-item {
+  padding: 9px 13px !important;
+  border-radius: 10px !important;
+  background: var(--gtv-stone) !important;
+  border: var(--gtv-b-md) !important;
+  box-shadow: var(--gtv-sh-xs) !important;
+  transition: background-color 0.14s ease, transform 0.12s ease !important;
+}
+
+html body.guard-tv .switch-item:has(input:checked),
+html body.guard-tv .switch-item.is-checked {
+  background: var(--gtv-green) !important;
+}
+
+html body.guard-tv .switch-item:hover {
+  transform: translate(-1px, -1px);
+}
+
+html body.guard-tv .switch-title {
+  font-size: 0.9rem !important;
+  font-weight: 900 !important;
+  color: var(--gtv-ink) !important;
+}
+
+html body.guard-tv .switch-sub {
+  display: none !important;
+}
+
+html body.guard-tv .toggle {
+  width: 44px !important;
+  height: 24px !important;
+}
+
+html body.guard-tv .toggle-track {
+  background: #ffffff !important;
+  border: 2.2px solid var(--gtv-ink) !important;
+}
+
+html body.guard-tv .toggle-track::before {
+  width: 14px !important;
+  height: 14px !important;
+  left: 3px !important;
+  top: 3px !important;
+  background: var(--gtv-ink) !important;
+  box-shadow: none !important;
+}
+
+html body.guard-tv .toggle input:checked + .toggle-track {
+  background: var(--gtv-ink) !important;
+  border-color: var(--gtv-ink) !important;
+}
+
+html body.guard-tv .toggle input:checked + .toggle-track::before {
+  transform: translateX(20px) !important;
+  background: #ffffff !important;
+}
+
+/* Dual Semicircular Analog Gauges */
+.gtv-gauges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 18px 0 16px;
+}
+
+.gtv-gauge-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.gtv-gauge-label {
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--gtv-ink);
+  margin-bottom: 6px;
+}
+
+.gtv-gauge-svg {
+  width: 100%;
+  max-width: clamp(130px, 9.5vw, 185px);
+  height: auto;
+  display: block;
+}
+
+.gtv-gauge-val {
+  margin-top: 6px;
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--gtv-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 60s FPS Sparkline Chart Box */
+.gtv-chart-box {
+  border: var(--gtv-b-sm);
+  border-radius: 12px;
+  padding: 11px 13px 9px;
+  background: var(--gtv-white);
+  margin-bottom: 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 116px;
+}
+
+.gtv-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: var(--gtv-ink);
+  margin-bottom: 6px;
+}
+
+.gtv-chart-fps {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--gtv-muted);
+}
+
+.gtv-chart-svg {
+  width: 100%;
+  flex: 1;
+  min-height: 76px;
+  display: block;
+}
+
+.gtv-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--gtv-muted);
+  margin-top: 5px;
+}
+
+/* Model Readiness & Warning */
+html body.guard-tv .callout-warn {
+  margin-top: 8px !important;
+  margin-bottom: 8px !important;
+  padding: 8px 10px !important;
+  border-radius: 10px !important;
+  background: var(--gtv-yellow-soft) !important;
+  border: var(--gtv-b-sm) !important;
+  color: var(--gtv-ink) !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+}
+
+html body.guard-tv .callout-warn code {
+  background: var(--gtv-ink) !important;
+  color: var(--gtv-yellow) !important;
+}
+
+html body.guard-tv .model-readiness {
+  margin-top: 0 !important;
+  margin-bottom: 12px !important;
+  padding-top: 0 !important;
+  border-top: none !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Bottom 3 Colorful Action Buttons (截屏 / 重训 / 导出CSV) */
+.gtv-action-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: auto;
+}
+
+.gtv-action-bar .btn {
+  width: 100%;
+  padding: 10px 8px !important;
+  font-size: 0.86rem !important;
+  font-weight: 900 !important;
+  border-radius: 11px !important;
+  border: var(--gtv-b-md) !important;
+  box-shadow: var(--gtv-sh-sm) !important;
+  gap: 5px !important;
+}
+
+.gtv-action-bar .gtv-btn-shot {
+  background: var(--gtv-yellow-btn) !important;
+  color: var(--gtv-ink) !important;
+}
+
+.gtv-action-bar .gtv-btn-retrain {
+  background: var(--gtv-pink) !important;
+  color: var(--gtv-ink) !important;
+}
+
+.gtv-action-bar .gtv-btn-csv {
+  background: var(--gtv-blue) !important;
+  color: #ffffff !important;
+}
+
+/* --------------------------------------------------------------------------
+   CENTER COLUMN: Retro CRT Television + Enrollment Card
+   -------------------------------------------------------------------------- */
+.gtv-tv-section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+  padding-top: 2px;
+}
+
+.gtv-antenna-svg {
+  width: clamp(200px, 14vw, 290px);
+  height: clamp(54px, 3.8vw, 78px);
+  display: block;
+  margin-bottom: -5px;
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.gtv-tv-shell {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--gtv-tv-bezel);
+  border: 3.5px solid var(--gtv-ink);
+  border-radius: 28px;
+  padding: 13px;
+  box-shadow: 8px 8px 0 var(--gtv-ink);
+  z-index: 2;
+}
+
+/* Comic Sparkles & Burst Lines around TV */
+.gtv-deco-star-tl,
+.gtv-deco-star-bl,
+.gtv-deco-burst-tr {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.gtv-deco-star-tl {
+  top: 40px;
+  left: -18px;
+  width: 22px;
+  height: 22px;
+}
+
+.gtv-deco-star-bl {
+  bottom: 42px;
+  left: -20px;
+  width: 24px;
+  height: 24px;
+}
+
+.gtv-deco-burst-tr {
+  top: 28px;
+  right: -18px;
+  width: 30px;
+  height: 30px;
+}
+
+.gtv-tv-bezel {
+  background: var(--gtv-tv-inner);
+  border: 3px solid var(--gtv-ink);
+  border-radius: 18px;
+  padding: 10px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+html body.guard-tv .video-stage {
+  border-radius: 13px !important;
+  background: #111111 !important;
+  border: 2.5px solid var(--gtv-ink) !important;
+  box-shadow: none !important;
+  aspect-ratio: auto !important;
+  flex: 1;
+  min-height: 290px;
+}
+
+html body.guard-tv .video-overlay-top {
+  top: 10px !important;
+  right: 10px !important;
+  left: auto !important;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px !important;
+  pointer-events: none;
+}
+
+html body.guard-tv .overlay-chip {
+  padding: 4px 11px !important;
+  border-radius: 999px !important;
+  background: rgba(17, 17, 17, 0.85) !important;
+  border: 2px solid rgba(255, 255, 255, 0.85) !important;
+  color: #ffffff !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+
+.gtv-reconnect-chip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--gtv-yellow-btn);
+  color: var(--gtv-ink);
+  border: 2px solid var(--gtv-ink);
+  box-shadow: 2px 2px 0 var(--gtv-ink);
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.gtv-reconnect-chip:hover {
+  transform: translate(-1px, -1px);
+  background: #ffffff;
+}
+
+/* Tilted Comic Sticker inside TV Bottom-Right ("活体通过" style!) */
+.gtv-tv-sticker {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  padding: 6px 16px;
+  border-radius: 11px;
+  background: var(--gtv-green);
+  color: var(--gtv-ink);
+  border: 3px solid var(--gtv-ink);
+  box-shadow: 4px 4px 0 var(--gtv-ink);
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  transform: rotate(-7deg);
+  pointer-events: none;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.gtv-tv-sticker.is-warn {
+  background: var(--gtv-yellow-btn);
+}
+
+.gtv-tv-sticker.is-alert {
+  background: var(--gtv-coral);
+  color: #ffffff;
+}
+
+/* Chunky Retro TV Feet */
+.gtv-tv-feet {
+  width: 72%;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 18px;
+  margin-top: -1px;
+}
+
+.gtv-tv-foot {
+  width: 58px;
+  height: 14px;
+  background: var(--gtv-ink);
+  border-radius: 0 0 10px 10px;
+}
+
+/* Compact Live Status Strip right under TV */
+html body.guard-tv .status-banner {
+  width: 100%;
+  margin-top: 10px !important;
+  padding: 8px 13px !important;
+  border-radius: 12px !important;
+  background: var(--gtv-cream) !important;
+  border: var(--gtv-b-md) !important;
+  border-left: 6px solid var(--gtv-blue) !important;
+  box-shadow: var(--gtv-sh-sm) !important;
+  font-size: 0.8rem !important;
+  font-weight: 800 !important;
+  color: var(--gtv-ink) !important;
+  min-height: 38px !important;
+}
+
+html body.guard-tv .status-banner svg {
+  color: var(--gtv-blue) !important;
+}
+
+/* Bottom Enrollment & Users Card (directly beneath TV) */
+.gtv-enroll-panel {
+  padding: 15px 18px !important;
+}
+
+html body.guard-tv .enroll-form {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+html body.guard-tv .text-input {
+  padding: 10px 14px !important;
+  border-radius: 11px !important;
+  border: var(--gtv-b-md) !important;
+  background: var(--gtv-white) !important;
+  color: var(--gtv-ink) !important;
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
+html body.guard-tv .text-input:focus {
+  border-color: var(--gtv-ink) !important;
+  box-shadow: 3px 3px 0 var(--gtv-blue) !important;
+}
+
+html body.guard-tv #btn-enroll {
+  padding: 10px 20px !important;
+  border-radius: 11px !important;
+  background: var(--gtv-blue) !important;
+  color: #ffffff !important;
+  border: var(--gtv-b-md) !important;
+  box-shadow: var(--gtv-sh-sm) !important;
+  font-size: 0.9rem !important;
+  font-weight: 900 !important;
+}
+
+html body.guard-tv #btn-enroll:hover:not(:disabled) {
+  background: var(--gtv-blue-hover) !important;
+}
+
+.gtv-users-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.gtv-users-label {
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: var(--gtv-ink);
+  white-space: nowrap;
+}
+
+html body.guard-tv .users-list {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center;
+  gap: 7px !important;
+  margin-top: 0 !important;
+}
+
+/* Solid Colorful User Pill Chips matching Reference Image! */
+html body.guard-tv .user-chip {
+  padding: 4px 9px !important;
+  border-radius: 999px !important;
+  border: var(--gtv-b-sm) !important;
+  box-shadow: var(--gtv-sh-xs) !important;
+  font-size: 0.8rem !important;
+  font-weight: 900 !important;
+  color: var(--gtv-ink) !important;
+  gap: 5px !important;
+}
+
+html body.guard-tv .user-chip:nth-child(5n + 1) { background: var(--gtv-green-pill) !important; }
+html body.guard-tv .user-chip:nth-child(5n + 2) { background: var(--gtv-pink) !important; }
+html body.guard-tv .user-chip:nth-child(5n + 3) { background: var(--gtv-yellow-btn) !important; }
+html body.guard-tv .user-chip:nth-child(5n + 4) { background: var(--gtv-coral) !important; color: #ffffff !important; }
+html body.guard-tv .user-chip:nth-child(5n + 5) { background: var(--gtv-sky) !important; }
+
+html body.guard-tv .user-chip .user-avatar {
+  display: none !important;
+}
+
+html body.guard-tv .user-chip .user-samples {
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+  color: inherit !important;
+  opacity: 0.78;
+}
+
+html body.guard-tv .chip-del {
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50%;
+  border: 1.5px solid var(--gtv-ink) !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: var(--gtv-ink) !important;
+  font-weight: 900;
+  font-size: 0.8rem !important;
+}
+
+html body.guard-tv .chip-del:hover {
+  background: var(--gtv-ink) !important;
+  color: #ffffff !important;
+}
+
+.gtv-add-user-pill {
+  width: 30px;
+  height: 28px;
+  border-radius: 999px;
+  border: var(--gtv-b-sm);
+  background: var(--gtv-white);
+  color: var(--gtv-ink);
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--gtv-sh-xs);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.gtv-add-user-pill:hover {
+  background: var(--gtv-yellow-btn);
+  transform: translate(-1px, -1px);
+}
+
+html body.guard-tv .enroll-progress-card {
+  margin-top: 11px !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  background: var(--gtv-yellow-soft) !important;
+  border: var(--gtv-b-sm) !important;
+}
+
+html body.guard-tv .enroll-progress-head {
+  color: var(--gtv-ink) !important;
+  font-weight: 900 !important;
+}
+
+html body.guard-tv .progress-track {
+  height: 11px !important;
+  background: #ffffff !important;
+  border: 2px solid var(--gtv-ink) !important;
+}
+
+html body.guard-tv .progress-fill {
+  background: var(--gtv-green) !important;
+}
+
+/* --------------------------------------------------------------------------
+   RIGHT COLUMN: Unified 「抓拍与考勤」 Card (2x2 Strangers + Attendance Table)
+   -------------------------------------------------------------------------- */
+.gtv-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.gtv-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--gtv-ink);
+}
+
+.gtv-section-divider {
+  margin: 16px 0 12px;
+  border: none;
+  border-top: 2px dashed rgba(17, 17, 17, 0.25);
+}
+
+/* 2x2 Strangers Gallery (Supports BOTH main .stranger-tile & PR #2 .stranger-card) */
+html body.guard-tv .strangers-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  align-content: start;
+  gap: 11px !important;
+  min-height: clamp(190px, 24vh, 320px);
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+html body.guard-tv .stranger-tile,
+html body.guard-tv .stranger-card {
+  border-radius: 12px !important;
+  border: var(--gtv-b-md) !important;
+  background: #18181b !important;
+  box-shadow: var(--gtv-sh-xs) !important;
+  overflow: hidden;
+  transition: transform 0.14s ease, box-shadow 0.14s ease !important;
+}
+
+html body.guard-tv .stranger-tile:hover,
+html body.guard-tv .stranger-card:hover {
+  transform: translate(-1px, -1px) !important;
+  border-color: var(--gtv-ink) !important;
+  box-shadow: 4px 4px 0 var(--gtv-coral) !important;
+}
+
+html body.guard-tv .stranger-caption {
+  padding: 4px 7px !important;
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  background: rgba(17, 17, 17, 0.9) !important;
+  text-align: center;
+}
+
+html body.guard-tv .stranger-thumb {
+  aspect-ratio: 4 / 3;
+  background: #1e293b;
+}
+
+html body.guard-tv .stranger-footer {
+  padding: 4px 7px !important;
+  background: #18181b !important;
+  border-top: 2px solid var(--gtv-ink) !important;
+}
+
+html body.guard-tv .stranger-time {
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+}
+
+html body.guard-tv .stranger-del-btn {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 6px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+html body.guard-tv .stranger-del-btn:hover {
+  background: var(--gtv-coral) !important;
+  border-color: #ffffff !important;
+}
+
+/* Compact Crisp Attendance Table (NO Department column, 5 real columns fit cleanly) */
+html body.guard-tv .table-wrap {
+  flex: 1;
+  min-height: 165px;
+  max-height: none !important;
+  border-radius: 12px !important;
+  border: var(--gtv-b-sm) !important;
+  background: var(--gtv-white) !important;
+  box-shadow: none !important;
+}
+
+html body.guard-tv table {
+  width: 100%;
+  font-size: 0.8rem !important;
+}
+
+html body.guard-tv thead th {
+  background: var(--gtv-white) !important;
+  color: var(--gtv-ink) !important;
+  font-weight: 900 !important;
+  padding: 9px 8px !important;
+  border-bottom: 2px solid var(--gtv-ink) !important;
+  white-space: nowrap;
+}
+
+html body.guard-tv tbody td {
+  padding: 8px 8px !important;
+  border-bottom: 1.5px solid #e4e4e0 !important;
+  color: var(--gtv-ink) !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+}
+
+html body.guard-tv tbody tr:hover td {
+  background: var(--gtv-yellow-soft) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Global Neo-Brutalist Buttons, Tags, Modals & Floating Toasts
+   -------------------------------------------------------------------------- */
+html body .btn {
+  border-radius: 10px !important;
+  border: var(--gtv-b-sm) !important;
+  background: var(--gtv-white) !important;
+  color: var(--gtv-ink) !important;
+  font-weight: 900 !important;
+  box-shadow: var(--gtv-sh-xs) !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease !important;
+}
+
+html body .btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 3px 3px 0 var(--gtv-ink) !important;
+}
+
+html body .btn:active:not(:disabled) {
+  transform: translate(1.5px, 1.5px) !important;
+  box-shadow: 1px 1px 0 var(--gtv-ink) !important;
+}
+
+html body .btn-danger {
+  background: #ffe4e6 !important;
+  color: var(--gtv-ink) !important;
+}
+
+html body .btn-danger:hover:not(:disabled) {
+  background: var(--gtv-coral) !important;
+  color: #ffffff !important;
+}
+
+html body .btn-danger-solid {
+  background: var(--gtv-coral) !important;
+  color: #ffffff !important;
+}
+
+html body .btn-sm {
+  padding: 4px 10px !important;
+  font-size: 0.74rem !important;
+  border-radius: 8px !important;
+}
+
+html body .tag {
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  font-size: 0.69rem !important;
+  font-weight: 900 !important;
+  border: 1.5px solid var(--gtv-ink) !important;
+  line-height: 1.3;
+}
+
+html body .tag-emerald {
+  background: var(--gtv-green-pill) !important;
+  color: var(--gtv-ink) !important;
+}
+
+html body .tag-blue {
+  background: var(--gtv-sky) !important;
+  color: var(--gtv-ink) !important;
+}
+
+html body .tag-amber {
+  background: var(--gtv-yellow-btn) !important;
+  color: var(--gtv-ink) !important;
+}
+
+html body .tag-rose {
+  background: var(--gtv-coral) !important;
+  color: #ffffff !important;
+}
+
+html body .tag-muted {
+  background: var(--gtv-stone) !important;
+  color: var(--gtv-ink) !important;
+}
+
+html body .empty-state {
+  color: var(--gtv-muted) !important;
+  font-weight: 800 !important;
+}
+
+/* Modals & Lightbox */
+html body .modal-backdrop {
+  background: rgba(17, 17, 17, 0.56) !important;
+  backdrop-filter: blur(3px);
+}
+
+html body .modal-box,
+html body .lightbox-box {
+  background: var(--gtv-white) !important;
+  border: 3px solid var(--gtv-ink) !important;
+  border-radius: 20px !important;
+  box-shadow: 8px 8px 0 var(--gtv-ink) !important;
+}
+
+html body .modal-title {
+  font-weight: 900 !important;
+  color: var(--gtv-ink) !important;
+}
+
+html body .modal-desc {
+  color: var(--gtv-muted) !important;
+  font-weight: 600 !important;
+}
+
+html body .lightbox-bar {
+  background: var(--gtv-yellow-soft) !important;
+  border-top: 2.5px solid var(--gtv-ink) !important;
+  color: var(--gtv-ink) !important;
+  font-weight: 800 !important;
+}
+
+html body .float-toast {
+  background: var(--gtv-white) !important;
+  border: var(--gtv-b-md) !important;
+  color: var(--gtv-ink) !important;
+  font-weight: 900 !important;
+  box-shadow: var(--gtv-sh-md) !important;
+}
+
+html body .float-toast.ok { border-left: 6px solid var(--gtv-green) !important; }
+html body .float-toast.err { border-left: 6px solid var(--gtv-coral) !important; }
+html body .float-toast.info { border-left: 6px solid var(--gtv-blue) !important; }
+
+/* Slim crisp scrollbars */
+html body .table-wrap::-webkit-scrollbar,
+html body .strangers-grid::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+html body .table-wrap::-webkit-scrollbar-track,
+html body .strangers-grid::-webkit-scrollbar-track {
+  background: var(--gtv-stone);
+}
+html body .table-wrap::-webkit-scrollbar-thumb,
+html body .strangers-grid::-webkit-scrollbar-thumb {
+  background: var(--gtv-ink);
+  border-radius: 999px;
+}
