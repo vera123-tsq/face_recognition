@@ -1,34 +1,125 @@
 # -*- coding: utf-8 -*-
-"""
-camera_stream.py —— [成员①] 树莓派 5 CSI 摄像头多线程异步采集框架
-说明：
-  - 在树莓派 5 上自动使用新版 Picamera2（RGB888 零拷贝输出 OpenCV BGR 格式）。
-  - 在普通 Windows/Mac 电脑上自动回退为 cv2.VideoCapture(0)，方便组员本地调试。
-  - 独立后台线程持续取帧，解耦图像采集与 AI 推理。
-"""
+"""成员①：由后台线程监控独立采集进程，避免驱动阻塞拖住 Web 服务。"""
+import multiprocessing as mp
 import threading
 import time
+from contextlib import suppress
 from pathlib import Path
-import cv2
 
-from config import FRAME_WIDTH, FRAME_HEIGHT, TARGET_FPS
+import numpy as np
 
-try:
-    from picamera2 import Picamera2
-    HAS_PICAMERA2 = True
-except ImportError:
-    HAS_PICAMERA2 = False
+from config import (
+    CAMERA_RETRY_INTERVAL_SEC, CAMERA_START_TIMEOUT_SEC, CAMERA_TIMEOUT_SEC,
+    FRAME_HEIGHT, FRAME_WIDTH, TARGET_FPS,
+)
 
 
 def read_pi_cpu_temp() -> float:
     """读取树莓派 CPU 温度（℃），非 Linux 环境返回 0.0。"""
     temp_path = Path("/sys/class/thermal/thermal_zone0/temp")
     try:
-        if temp_path.exists():
-            return round(int(temp_path.read_text().strip()) / 1000.0, 1)
+        return round(int(temp_path.read_text().strip()) / 1000.0, 1)
+    except (OSError, ValueError):
+        return 0.0
+
+
+def _open_camera(width, height):
+    """仅在子进程内访问硬件，保持 Picamera2 优先、OpenCV 回退。"""
+    try:
+        from picamera2 import Picamera2
+    except ImportError:
+        Picamera2 = None
+
+    if Picamera2 is not None:
+        camera = None
+        try:
+            camera = Picamera2()
+            main = {"size": (width, height), "format": "RGB888"}
+            try:
+                cfg = camera.create_preview_configuration(main=main, controls={"FrameRate": TARGET_FPS})
+            except (TypeError, ValueError, RuntimeError):
+                cfg = camera.create_preview_configuration(main=main)
+            camera.configure(cfg)
+            camera.start()
+            time.sleep(0.5)
+            return camera, "Picamera2"
+        except Exception as exc:
+            print(f"[Camera] Picamera2 启动失败，尝试 OpenCV: {exc}", flush=True)
+            if camera is not None:
+                with suppress(Exception):
+                    camera.close()
+
+    import cv2
+    cap = cv2.VideoCapture(0)
+    try:
+        if not cap.isOpened():
+            raise RuntimeError("无法打开摄像头，请检查设备配置或占用情况")
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+        cap.set(cv2.CAP_PROP_FPS, TARGET_FPS)
+        return cap, "OpenCV VideoCapture(0)"
     except Exception:
+        cap.release()
+        raise
+
+
+def _capture_worker(conn, buffer, width, height, flip_h):
+    """共享内存只放一帧。父进程确认已复制后才可覆盖，管道只传控制消息。"""
+    camera = None
+    try:
+        dst = np.frombuffer(buffer, np.uint8).reshape(height, width, 3)
+        camera, backend = _open_camera(width, height)
+        if flip_h:
+            dst = dst[:, ::-1, :]
+        while not conn.poll():
+            if backend == "Picamera2":
+                frame = camera.capture_array()
+            else:
+                ok, frame = camera.read()
+                if not ok:
+                    frame = None
+            if frame is None or not frame.size:
+                # 允许瞬时空帧，持续断流由父进程统一处理。
+                if conn.poll(0.03):
+                    break
+                continue
+            if frame.shape[:2] != (height, width):
+                import cv2
+                frame = cv2.resize(frame, (width, height))
+            np.copyto(dst, frame)
+            conn.send((True, backend))
+            if not conn.recv():
+                break
+    except (EOFError, BrokenPipeError):
         pass
-    return 0.0
+    except Exception as exc:
+        with suppress(OSError):
+            conn.send((False, str(exc)[:300]))
+    finally:
+        conn.close()
+        if camera is not None:
+            if backend == "Picamera2":
+                with suppress(Exception):
+                    camera.stop()
+                camera.close()
+            else:
+                camera.release()
+
+
+def _shutdown_worker(proc, conn):
+    """先请求正常退出，驱动卡死时只终止本次启动的采集进程。"""
+    with suppress(OSError):
+        conn.send(False)
+    conn.close()
+    proc.join(0.5)
+    if proc.is_alive():
+        proc.terminate()
+        proc.join(0.5)
+    if proc.is_alive():
+        proc.kill()
+        # 内核尚未释放设备时不允许另一进程并发打开同一摄像头。
+        proc.join()
+    proc.close()
 
 
 class AsyncCameraStream:
@@ -36,129 +127,120 @@ class AsyncCameraStream:
         self.width = width
         self.height = height
         self.flip_h = flip_h
-
         self._lock = threading.Lock()
-        self._frame = None
-        self._frame_id = 0
-        self._running = False
+        self._stop = threading.Event()
         self._thread = None
-        self._backend = "unknown"
-        self._picam2 = None
-        self._cap = None
-        self._capture_fps = 0.0
+        self._frame_id = 0
+        self._offline("摄像头已停止")
+
+    def _offline(self, status):
+        with self._lock:
+            self._frame = None
+            self._backend = status
+            self._capture_fps = 0.0
+
+    @property
+    def online(self) -> bool:
+        with self._lock:
+            return self._frame is not None
 
     @property
     def backend(self) -> str:
-        return self._backend
+        with self._lock:
+            return self._backend
 
     @property
     def capture_fps(self) -> float:
-        return self._capture_fps
+        with self._lock:
+            return self._capture_fps
 
     def start(self):
-        if self._running:
+        if self._thread is not None and self._thread.is_alive():
+            if self._stop.is_set():
+                raise RuntimeError("旧采集进程尚未退出")
             return self
-
-        if HAS_PICAMERA2:
-            try:
-                self._picam2 = Picamera2()
-                try:
-                    cam_cfg = self._picam2.create_preview_configuration(
-                        main={"size": (self.width, self.height), "format": "RGB888"},
-                        controls={"FrameRate": TARGET_FPS},
-                    )
-                except Exception:
-                    cam_cfg = self._picam2.create_preview_configuration(
-                        main={"size": (self.width, self.height), "format": "RGB888"}
-                    )
-                self._picam2.configure(cam_cfg)
-                self._picam2.start()
-                time.sleep(0.5)
-                self._backend = "Picamera2 (IMX219 CSI)"
-            except Exception as exc:
-                print(f"[Camera] Picamera2 启动失败，尝试 OpenCV 回退: {exc}")
-                if self._picam2 is not None:
-                    try:
-                        self._picam2.close()
-                    except Exception:
-                        pass
-                self._picam2 = None
-
-        if self._picam2 is None:
-            self._cap = cv2.VideoCapture(0)
-            self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
-            self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
-            self._cap.set(cv2.CAP_PROP_FPS, TARGET_FPS)
-            if not self._cap.isOpened():
-                self._cap.release()
-                self._cap = None
-                raise RuntimeError("无法打开摄像头！请检查 CSI 排线或 config.txt 配置。")
-            self._backend = "OpenCV VideoCapture(0)"
-
-        self._running = True
-        self._thread = threading.Thread(target=self._capture_loop, daemon=True)
+        self._offline("摄像头启动中")
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._capture_loop, daemon=True, name="camera-monitor")
         self._thread.start()
-        print(f"[Camera] 异步采集已启动，后端: {self._backend} ({self.width}x{self.height})")
         return self
 
     def _capture_loop(self):
-        cnt = 0
-        t0 = time.perf_counter()
-        while self._running:
-            frame = None
+        # spawn 避免在已有 OpenCV/Flask 线程的进程中 fork。
+        ctx = mp.get_context("spawn")
+        while not self._stop.is_set():
             try:
-                if self._picam2 is not None:
-                    frame = self._picam2.capture_array()
-                elif self._cap is not None:
-                    ok, img = self._cap.read()
-                    if ok:
-                        frame = img
+                self._session(ctx)
             except Exception as exc:
-                print(f"[Camera] 取帧异常: {exc}")
-                time.sleep(0.05)
-                continue
+                if not self._stop.is_set():
+                    print(f"[Camera] {exc}，{CAMERA_RETRY_INTERVAL_SEC:g} 秒后重试", flush=True)
+            if self._stop.wait(CAMERA_RETRY_INTERVAL_SEC):
+                break
 
-            if frame is not None:
-                if self.flip_h:
-                    frame = cv2.flip(frame, 1)
+    def _session(self, ctx):
+        buf = ctx.RawArray("B", self.width * self.height * 3)
+        shared = np.frombuffer(buf, np.uint8).reshape(self.height, self.width, 3)
+        parent, child = ctx.Pipe()
+        proc = ctx.Process(target=_capture_worker, daemon=True, name="camera-reader",
+                           args=(child, buf, self.width, self.height, self.flip_h))
+        try:
+            proc.start()
+            child.close()
+            deadline = time.monotonic() + CAMERA_START_TIMEOUT_SEC
+            first = True
+            count = 0
+            while not self._stop.is_set():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("等待首帧超时" if first else "摄像头断流")
+                if not parent.poll(min(0.1, remaining)):
+                    continue
+                try:
+                    ok, message = parent.recv()
+                except EOFError:
+                    raise RuntimeError("采集进程已退出") from None
+                if not ok:
+                    raise RuntimeError(f"采集失败: {message}")
+                frame = shared.copy()
+                parent.send(True)
+                now = time.monotonic()
+                deadline = now + CAMERA_TIMEOUT_SEC
+                if first:
+                    print(f"[Camera] 已连接 {message}，采集进程 PID={proc.pid}", flush=True)
+                    first = False
+                    since = now
+                else:
+                    count += 1
                 with self._lock:
+                    if self._stop.is_set():
+                        break
+                    self._backend = message
                     self._frame = frame
                     self._frame_id += 1
-                cnt += 1
-                dt = time.perf_counter() - t0
-                if dt >= 1.0:
-                    self._capture_fps = round(cnt / dt, 1)
-                    cnt = 0
-                    t0 = time.perf_counter()
+                    if now - since >= 1.0:
+                        self._capture_fps = round(count / (now - since), 1)
+                        count = 0
+                        since = now
+        finally:
+            self._offline("摄像头已停止" if self._stop.is_set() else "摄像头离线，正在重连")
+            child.close()
+            if proc.pid is not None:
+                _shutdown_worker(proc, parent)
             else:
-                time.sleep(0.01)
+                parent.close()
 
     def read(self):
-        """返回 (frame_id, frame_bgr_copy)。"""
+        """返回 (frame_id, frame_bgr_copy)。离线时不返回旧帧，重连后帧号递增。"""
         with self._lock:
-            if self._frame is None:
-                return 0, None
-            return self._frame_id, self._frame.copy()
+            fid, frame = self._frame_id, self._frame
+        return (0, None) if frame is None else (fid, frame.copy())
 
     def stop(self):
-        self._running = False
+        self._stop.set()
+        self._offline("摄像头已停止")
         if self._thread is not None:
-            self._thread.join(timeout=2.0)
+            self._thread.join(timeout=3.0)
+            if self._thread.is_alive():
+                print("[Camera] 仍在等待旧采集进程退出，已禁止重复启动。", flush=True)
+                return
             self._thread = None
-        if self._picam2 is not None:
-            try:
-                self._picam2.stop()
-            except Exception:
-                pass
-            try:
-                self._picam2.close()
-            except Exception:
-                pass
-            self._picam2 = None
-        if self._cap is not None:
-            try:
-                self._cap.release()
-            except Exception:
-                pass
-            self._cap = None
-        print("[Camera] 摄像头采集已安全释放。")
