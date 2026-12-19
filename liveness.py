@@ -300,7 +300,6 @@ class LivenessDetector:
                 return {
                     "status": "PASSED",
                     "label": f"活体通过({st.passed_reason})",
-                    "blinks": 0,
                     "yaw_delta": 0.0,
                     "challenge": st.current_challenge,
                 }
@@ -403,7 +402,6 @@ class LivenessDetector:
                 return {
                     "status": "PASSED",
                     "label": f"活体通过({st.passed_reason})",
-                    "blinks": 0,
                     "yaw_delta": round(dyaw, 3),
                     "ai_prob": round(ai_prob, 3),
                     "challenge": ch,
@@ -428,7 +426,6 @@ class LivenessDetector:
                 return {
                     "status": "SPOOF",
                     "label": st.spoof_reason or "疑似照片/视频攻击!",
-                    "blinks": 0,
                     "yaw_delta": round(dyaw, 3),
                     "ai_prob": round(ai_prob, 3),
                     "challenge": ch,
@@ -447,7 +444,6 @@ class LivenessDetector:
             return {
                 "status": "PENDING",
                 "label": prompt,
-                "blinks": 0,
                 "yaw_delta": round(dyaw, 3),
                 "ai_prob": round(ai_prob, 3),
                 "challenge": ch,
