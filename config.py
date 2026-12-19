@@ -32,11 +32,7 @@ LBPH_CONFIDENCE_THRESHOLD = 75.0    # LBPH 距离越小越相似，低于此值�
 SFACE_COSINE_THRESHOLD = 0.363      # OpenCV SFace 官方推荐余弦相似度阈值（越高越相似）
 YUNET_SCORE_THRESHOLD = 0.80        # YuNet 人脸检测置信度阈值
 
-# 活体检测参数（防静态照片作弊）
-LIVENESS_YAW_DELTA = 0.12           # 鼻眼水平偏转比波动阈值（轻微转头/点头触发）
-LIVENESS_EYE_DROP_RATIO = 0.14      # 眼部亮度/边缘波动比例（眨眼触发）
-LIVENESS_SPOOF_TIMEOUT = 4.0        # 超过该秒数无任何活体微动则判为疑似静态照片
-LIVENESS_PASS_HOLD_SEC = 8.0        # 活体通过后保持有效时长（秒）
+# 活体校验的阈值与计时参数统一在 liveness.py 中设置。
 
 # 考勤与采集参数
 ATTENDANCE_COOLDOWN_SEC = 30        # 同一人防重复打卡冷却时间（秒）
